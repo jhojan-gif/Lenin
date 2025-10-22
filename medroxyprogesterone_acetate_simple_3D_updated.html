@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Medroxyprogesterone acetate — 3D simple (sin giro, sin etiquetas)</title>
+  <style>
+    body { margin:0; display:flex; flex-direction:column; height:100vh; background:#fff; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color:#111; }
+    header { text-align:center; padding:12px; border-bottom:1px solid #eee; }
+    #viewer { flex:1; width:100%; min-height:60vh; }
+    .controls { padding:10px; display:flex; gap:10px; justify-content:center; border-top:1px solid #eee; background:#fafafa; }
+    button { padding:8px 12px; border-radius:8px; border:1px solid #ccc; background:white; cursor:pointer; }
+  </style>
+</head>
+<body>
+  <header>
+    <h3 style="margin:0">Medroxyprogesterone acetate (CID 6279)</h3>
+    <p style="margin:6px 0 0; font-size:0.9rem; color:#555">Arranca <strong>sin giro</strong> y con <strong>etiquetas ocultas</strong>.</p>
+  </header>
+
+  <div id="viewer"></div>
+
+  <div class="controls">
+    <button id="toggleSpin">Iniciar giro</button>
+    <button id="toggleStyle">Cambiar estilo (bolas/palitos)</button>
+    <button id="toggleLabels">Mostrar etiquetas</button>
+  </div>
+
+  <script src="https://3dmol.org/build/3Dmol-min.js"></script>
+  <script>
+    (function(){
+      const viewer = $3Dmol.createViewer("viewer",{backgroundColor:"0xFFFFFF"});
+      const sdfUrl = "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/CID/6279/SDF?record_type=3d";
+      let spinning = false; // arranca sin giro
+      let ballStyle = true; // arranca en bolas y palitos
+      let labelsVisible = false; // arranca sin etiquetas
+      let model = null;
+      let labels = [];
+
+      function addLabels() {
+        removeLabels();
+        if(!model) return;
+        model.selectedAtoms({}).forEach(a => {
+          const lbl = viewer.addLabel(a.elem, {
+            position: {x:a.x, y:a.y, z:a.z},
+            fontSize: 12,
+            fontColor: 'black',
+            backgroundColor: 'rgba(255,255,255,0.9)',
+            inFront: true,
+            showBackground: true
+          });
+          labels.push(lbl);
+        });
+      }
+      function removeLabels() {
+        labels.forEach(l=>viewer.removeLabel(l));
+        labels = [];
+      }
+
+      fetch(sdfUrl).then(r=>{
+        if(!r.ok) throw new Error('No SDF');
+        return r.text();
+      }).then(sdf=>{
+        model = viewer.addModel(sdf,'sdf');
+        model.setStyle({}, {stick:{radius:0.15}, sphere:{scale:0.35}});
+        viewer.zoomTo();
+        viewer.render();
+        // no spin by default
+      }).catch(e=>{
+        console.error(e);
+      });
+
+      document.getElementById("toggleSpin").onclick = function(){
+        spinning = !spinning;
+        viewer.spin(spinning);
+        this.textContent = spinning ? "Detener giro" : "Iniciar giro";
+      };
+
+      document.getElementById("toggleStyle").onclick = function(){
+        if(!model) return;
+        ballStyle = !ballStyle;
+        if(ballStyle){
+          model.setStyle({}, {stick:{radius:0.15}, sphere:{scale:0.35}});
+        } else {
+          model.setStyle({}, {stick:{radius:0.08}});
+        }
+        viewer.render();
+        if(labelsVisible) addLabels();
+      };
+
+      document.getElementById("toggleLabels").onclick = function(){
+        labelsVisible = !labelsVisible;
+        if(labelsVisible){
+          addLabels();
+          this.textContent = "Ocultar etiquetas";
+        } else {
+          removeLabels();
+          this.textContent = "Mostrar etiquetas";
+        }
+      };
+
+      // Ajustar al cambiar tamaño
+      window.addEventListener('resize', ()=>{
+        try{ viewer.resize(); }catch(e){}
+      });
+    })();
+  </script>
+</body>
+</html>
